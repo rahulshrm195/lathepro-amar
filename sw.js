@@ -1,10 +1,10 @@
 // ══════════════════════════════════════════════════
 //   LathePro Service Worker
 //   Amar Furniture — AppCentrik
-//   Version: 1.1.3
+//   Version: 1.1.4
 // ══════════════════════════════════════════════════
 
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const CACHE_NAME = 'lathepro-v' + APP_VERSION;
 
 const STATIC_ASSETS = [

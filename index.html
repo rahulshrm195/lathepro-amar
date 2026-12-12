@@ -38,6 +38,12 @@ body:not(.role-vendor) .vendor-only{display:none!important;}
 .vendor-row.inactive .vr-name{text-decoration:line-through;color:var(--text3);}
 .vr-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .vr-actions input{width:70px;}
+.hermes-setup{margin-top:14px;padding:12px;background:var(--gold-bg);border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text2);}
+.hermes-setup .hs-title{font-weight:600;color:var(--text);margin-bottom:6px;}
+.hermes-setup .hs-step{margin:8px 0 4px;}
+.hermes-setup .hs-cmd{display:flex;gap:6px;align-items:center;}
+.hermes-setup .hs-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:'DM Mono',monospace;font-size:11px;color:var(--text);}
+.hermes-setup a{color:var(--gold);}
 
 /* LOGIN */
 #login-screen{align-items:center;justify-content:center;background:linear-gradient(135deg,#fdf8ef,#f0e8d0);padding:20px;}
@@ -365,7 +371,7 @@ textarea{resize:vertical;min-height:60px;}
 <!-- LIST -->
 <div id="list-screen" class="screen">
   <div class="app-header">
-    <div><div class="header-logo" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.3</div></div>
+    <div><div class="header-logo" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.4</div></div>
     <div class="header-actions">
       <button class="btn btn-gold" onclick="newQuote()">+ New Quote</button>
       <button class="btn btn-outline btn-sm owner-only" onclick="openAdmin()">⚙ B2B Admin</button>
@@ -386,7 +392,7 @@ textarea{resize:vertical;min-height:60px;}
   <div class="app-header">
     <div style="display:flex;align-items:center;gap:10px;">
       <button class="btn btn-outline btn-icon" onclick="goList()">←</button>
-      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.3</div></div>
+      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.4</div></div>
     </div>
     <div class="header-actions">
       <div class="autosave-indicator" id="autosave-indicator"><div class="autosave-dot"></div><span id="autosave-text">draft</span></div>
@@ -467,7 +473,7 @@ textarea{resize:vertical;min-height:60px;}
   <div class="app-header">
     <div style="display:flex;align-items:center;gap:10px;">
       <button class="btn btn-outline btn-icon" onclick="goList()">←</button>
-      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.3</div></div>
+      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.4</div></div>
     </div>
     <div class="view-actions">
       <button class="btn btn-outline btn-sm edit-act" onclick="editCurrentQuote()">✏️ Edit</button>
@@ -526,6 +532,16 @@ textarea{resize:vertical;min-height:60px;}
       <button class="btn btn-gold" onclick="createBot()">+ Create Bot Login</button>
       <div id="bot-creds" style="display:none;margin-top:10px;padding:10px;border:1px dashed var(--gold);border-radius:8px;font-size:12px;"></div>
       <div id="bots-list" style="margin-top:10px;"></div>
+      <div class="hermes-setup">
+        <div class="hs-title">Set up Hermes on the Mac</div>
+        <div class="hs-step">First time, or on a new Mac: open <b>Terminal</b> and run</div>
+        <div class="hs-cmd"><code id="hs-cmd-first">curl -fsSL https://raw.githubusercontent.com/rahulshrm195/lathepro-amar/main/mcp/setup.sh | bash</code><button class="btn btn-outline btn-sm" onclick="copyCmd('hs-cmd-first')">Copy</button></div>
+        <div class="hs-step">Later (update, or new bot password):</div>
+        <div class="hs-cmd"><code id="hs-cmd-again">bash ~/lathepro-amar/mcp/setup.sh</code><button class="btn btn-outline btn-sm" onclick="copyCmd('hs-cmd-again')">Copy</button></div>
+        <div class="hs-step">For a different Hermes bot (profile), put its folder in front:</div>
+        <div class="hs-cmd"><code id="hs-cmd-profile">HERMES_HOME="path-to-that-bot's-folder" bash ~/lathepro-amar/mcp/setup.sh</code><button class="btn btn-outline btn-sm" onclick="copyCmd('hs-cmd-profile')">Copy</button></div>
+        <div class="hs-step">It asks for the bot email (press Enter for <i>hermes@…</i>) and password, checks the login, then sets up Hermes. Afterwards restart Hermes or type <code>/reload mcp</code>. <a href="https://github.com/rahulshrm195/lathepro-amar/blob/main/mcp/README.md" target="_blank" rel="noopener">Full guide</a></div>
+      </div>
     </div>
     <div class="section-card">
       <div class="section-title">Vendor Quotes</div>
@@ -612,7 +628,7 @@ setInterval(()=>{
 },30000);
 function savedToast(msg,synced){toast(synced?msg:msg.replace(' ✓','')+' offline — will sync ✓');}
 
-const APP_VERSION='1.1.3',DRAFT_KEY='lathepro_draft',DRAFT_DISMISS_KEY='lathepro_install_dismissed';
+const APP_VERSION='1.1.4',DRAFT_KEY='lathepro_draft',DRAFT_DISMISS_KEY='lathepro_install_dismissed';
 const WOOD_TYPES=["Teak","Khair","Sagwan","Mango","Sheesham","Other"];
 const DEFAULT_WOOD_RATE=5500,DEFAULT_LATHE_RATE=100;
 const ALLOWED_EMAIL='rahulshrm195@gmail.com';
@@ -1491,6 +1507,12 @@ async function toggleVendor(uid){
 }
 // ── AI assistant (bot) logins for the LathePro MCP server ──
 let botsCache=[];
+function copyCmd(id){
+  const t=document.getElementById(id).textContent;
+  const done=()=>toast('Copied — paste it into Terminal');
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done).catch(()=>fallbackCopy(t,done));}else fallbackCopy(t,done);
+}
+function fallbackCopy(t,done){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){toast('Select the command and copy it');}ta.remove();}
 function genBotPassword(){const a=new Uint8Array(15);crypto.getRandomValues(a);document.getElementById('nb-password').value=btoa(String.fromCharCode(...a)).replace(/[+/=]/g,'').slice(0,20);}
 async function loadBots(){
   try{const snap=await dbGet(db.collection('lathepro_bots'));botsCache=snap.docs.map(d=>({uid:d.id,...d.data()}));}
