@@ -15,6 +15,7 @@ saves appear in the app (marked 🤖) with the next `LP-` number.
 | `get_quote` | Full breakdown of one quote (`LP-012`, `12`, or its id) |
 | `update_quote` | Change customer, dates, discount, terms or items; totals recalculated |
 | `quote_message` | Ready-to-send WhatsApp text (same as the app's button) |
+| `quote_pdf` | The quote PDF (or the workshop job sheet), identical to the app's download. Saved on the Hermes machine; returns a `MEDIA:/path` line, which Hermes turns into an attachment on Telegram, WhatsApp and similar apps |
 | `find_customers` | Search saved customers |
 
 Pricing: wood = (L×W×T inches ÷ 1728) × wood ₹/CFT; lathe = (L ÷ 12) × W × lathe rate; both × qty. GST extra.
@@ -57,10 +58,14 @@ mcp_servers:
       LATHEPRO_EMAIL: "${LATHEPRO_EMAIL}"
       LATHEPRO_PASSWORD: "${LATHEPRO_PASSWORD}"
       LATHEPRO_BOT_NAME: "hermes"
+      # optional: where PDFs are saved (default ~/lathepro-pdfs)
+      # LATHEPRO_PDF_DIR: "/home/YOU/lathepro-pdfs"
 ```
 
 **6. Load it:** run `hermes mcp test lathepro`, or `/reload mcp` inside a Hermes chat.
-Then ask e.g. *"Quote 4 Khair table pillars 30×4×4 for Asha, B2B 15%"*.
+Then ask e.g. *"Quote 4 Khair table pillars 30×4×4 for Asha, B2B 15%, and send me the PDF"*.
+
+PDFs with photos download them from Firebase Storage, so the Hermes machine needs internet for those.
 
 ## Updating
 
@@ -72,5 +77,6 @@ Then `/reload mcp` in Hermes.
 
 ## Testing
 
-`npm test` checks the pricing. The formulas in `lib/calc.js` are copies of the app's;
-if the app's pricing changes, change both.
+`npm test` checks the pricing. The formulas in `lib/calc.js` and the PDF layout in `lib/pdf.js`
+are copies of the app's (the PDFs were checked byte-for-byte against the app); if either changes
+in the app, change it here too.

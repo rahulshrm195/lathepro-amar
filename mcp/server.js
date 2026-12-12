@@ -8,8 +8,12 @@ import {
   WOOD_TYPES, DEFAULT_TERMS, calcQuote, calcTotals, calcItem, normalizeWoodType, rateFor, latheRate, whatsappText,
 } from './lib/calc.js';
 import * as store from './lib/store.js';
+import { quotePdf, jobSheetPdf } from './lib/pdf.js';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 // ── Shapes the agent sends and gets back ──
@@ -71,7 +75,7 @@ const server = new McpServer({ name: 'lathepro', version: VERSION }, {
     'LathePro (Amar Furniture, Nashik) lathe-work quotes. Prices: wood = CFT (L×W×T in inches ÷ 1728) × wood ₹/CFT; ' +
     'lathe = (L in inches ÷ 12) × W in inches × lathe rate; both × qty. Rates come from the shop rate card (get_rates) ' +
     'unless overridden per item. Use calculate_quote to price without saving, create_quote to save a quote the owner will see in ' +
-    'the LathePro app, and quote_message for WhatsApp-ready text. All amounts are INR, GST extra.',
+    'the LathePro app, quote_message for WhatsApp-ready text and quote_pdf for the PDF (send it with the MEDIA: line it returns). All amounts are INR, GST extra.',
 });
 
 server.registerTool('get_rates', {
@@ -191,6 +195,31 @@ server.registerTool('quote_message', {
   const q = await store.getQuote(quote);
   if (!q) throw new Error(`No quote found for "${quote}"`);
   return { content: [{ type: 'text', text: whatsappText(q) }] };
+}));
+
+server.registerTool('quote_pdf', {
+  title: 'Quote / job sheet PDF',
+  description: 'Make the same PDF as the app: the customer quote, or the workshop job sheet (with internal notes, no prices). ' +
+    'Saves it on this machine and returns its path as a MEDIA: tag — put that MEDIA: line in your reply to send the PDF as an attachment.',
+  inputSchema: {
+    quote: z.string().describe('Quote number like LP-012, or the quote id'),
+    type: z.enum(['quote', 'job_sheet']).default('quote').describe("'quote' for the customer, 'job_sheet' for the workshop"),
+  },
+}, wrap(async ({ quote, type }) => {
+  const q = await store.getQuote(quote);
+  if (!q) throw new Error(`No quote found for "${quote}"`);
+  const buf = type === 'job_sheet' ? await jobSheetPdf(q) : await quotePdf(q);
+  const dir = process.env.LATHEPRO_PDF_DIR || path.join(os.homedir(), 'lathepro-pdfs');
+  await fs.mkdir(dir, { recursive: true });
+  const safe = (s) => String(s || '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+  // Same file names as the app's downloads
+  const name = type === 'job_sheet' ? `${safe(q.quoteNo)}_JobSheet.pdf` : `${safe(q.quoteNo)}_${safe(q.customerName)}_Quote.pdf`;
+  const file = path.join(dir, name);
+  await fs.writeFile(file, buf);
+  const photos = (q.items || []).reduce((a, it) => a + Math.min((it.photos || []).length, 3), 0);
+  return { content: [{ type: 'text', text:
+    `${type === 'job_sheet' ? 'Job sheet' : 'Quote'} PDF for ${q.quoteNo} (${q.customerName}) saved, ${Math.round(buf.length / 1024)} KB` +
+    `${photos ? `, ${photos} photo(s)` : ''}.\nMEDIA:${file}` }] };
 }));
 
 server.registerTool('find_customers', {
