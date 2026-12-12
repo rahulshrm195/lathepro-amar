@@ -13,7 +13,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 // ── Shapes the agent sends and gets back ──
