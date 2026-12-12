@@ -1,0 +1,19 @@
+{
+  "name": "lathepro-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP server for LathePro (Amar Furniture): price, create and look up lathe-work quotes from an AI agent",
+  "type": "module",
+  "main": "server.js",
+  "bin": { "lathepro-mcp": "server.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/calc.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.30.0",
+    "firebase": "12.19.0",
+    "zod": "3.25.76"
+  }
+}

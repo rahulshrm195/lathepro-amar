@@ -365,7 +365,7 @@ textarea{resize:vertical;min-height:60px;}
 <!-- LIST -->
 <div id="list-screen" class="screen">
   <div class="app-header">
-    <div><div class="header-logo" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.1</div></div>
+    <div><div class="header-logo" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.2</div></div>
     <div class="header-actions">
       <button class="btn btn-gold" onclick="newQuote()">+ New Quote</button>
       <button class="btn btn-outline btn-sm owner-only" onclick="openAdmin()">⚙ B2B Admin</button>
@@ -386,7 +386,7 @@ textarea{resize:vertical;min-height:60px;}
   <div class="app-header">
     <div style="display:flex;align-items:center;gap:10px;">
       <button class="btn btn-outline btn-icon" onclick="goList()">←</button>
-      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.1</div></div>
+      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.2</div></div>
     </div>
     <div class="header-actions">
       <div class="autosave-indicator" id="autosave-indicator"><div class="autosave-dot"></div><span id="autosave-text">draft</span></div>
@@ -467,7 +467,7 @@ textarea{resize:vertical;min-height:60px;}
   <div class="app-header">
     <div style="display:flex;align-items:center;gap:10px;">
       <button class="btn btn-outline btn-icon" onclick="goList()">←</button>
-      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.1</div></div>
+      <div><div class="header-logo" style="font-size:17px;" onclick="goList()">LathePro</div><div class="version-tag" id="version-badge-1">v1.1.2</div></div>
     </div>
     <div class="view-actions">
       <button class="btn btn-outline btn-sm edit-act" onclick="editCurrentQuote()">✏️ Edit</button>
@@ -515,6 +515,17 @@ textarea{resize:vertical;min-height:60px;}
     <div class="section-card">
       <div class="section-title">Vendors</div>
       <div id="vendors-list"></div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">AI Assistant Access</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px;">A login for an AI agent (e.g. Hermes) using the LathePro MCP server. It can read rates and create / edit your quotes and customers — nothing else (no vendors, no other apps).</div>
+      <div class="form-row">
+        <div class="form-group"><label>Bot name * <span style="font-weight:400;color:var(--text3);">(letters, numbers, . _ -)</span></label><input type="text" id="nb-name" value="hermes" autocapitalize="none" spellcheck="false"></div>
+        <div class="form-group"><label>Password *</label><div style="display:flex;gap:6px;"><input type="text" id="nb-password" autocomplete="new-password" style="flex:1;"><button class="btn btn-outline btn-sm" type="button" onclick="genBotPassword()">Generate</button></div></div>
+      </div>
+      <button class="btn btn-gold" onclick="createBot()">+ Create Bot Login</button>
+      <div id="bot-creds" style="display:none;margin-top:10px;padding:10px;border:1px dashed var(--gold);border-radius:8px;font-size:12px;"></div>
+      <div id="bots-list" style="margin-top:10px;"></div>
     </div>
     <div class="section-card">
       <div class="section-title">Vendor Quotes</div>
@@ -601,13 +612,14 @@ setInterval(()=>{
 },30000);
 function savedToast(msg,synced){toast(synced?msg:msg.replace(' ✓','')+' offline — will sync ✓');}
 
-const APP_VERSION='1.1.1',DRAFT_KEY='lathepro_draft',DRAFT_DISMISS_KEY='lathepro_install_dismissed';
+const APP_VERSION='1.1.2',DRAFT_KEY='lathepro_draft',DRAFT_DISMISS_KEY='lathepro_install_dismissed';
 const WOOD_TYPES=["Teak","Khair","Sagwan","Mango","Sheesham","Other"];
 const DEFAULT_WOOD_RATE=5500,DEFAULT_LATHE_RATE=100;
 const ALLOWED_EMAIL='rahulshrm195@gmail.com';
 // ── B2B ──
 // Vendors sign in with a plain user ID; it maps to a Firebase email on this domain (never emailed).
 const VENDOR_EMAIL_DOMAIN='b2b.lathepro.appcentrik.in';
+const BOT_EMAIL_DOMAIN='bots.lathepro.appcentrik.in'; // AI-agent logins (LathePro MCP server)
 const DEFAULT_B2B_DISCOUNT=15;
 const DEFAULT_VENDOR_TERMS=`1. B2B rates as per Amar Furniture default rate card.\n2. GST will be charged extra as applicable.\n3. Prices valid for 15 days from quote date.\n4. Delivery subject to material availability.`;
 let role=null,vendorProfile=null;            // role: 'owner' | 'vendor'
@@ -717,7 +729,7 @@ async function upsertCustomer(name,phone,address){
     if(idx>=0)customersCache[idx]=rec;else customersCache.push(rec);
   }catch(e){console.warn('Could not save customer',e);}
 }
-function renderList(){const el=document.getElementById('quotes-list'),cnt=document.getElementById('quotes-count');cnt.textContent=quotesCache.length+' quote'+(quotesCache.length!==1?'s':'');if(!quotesCache.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">🪵</div><div class="empty-title">No quotes yet</div><div>Create your first lathe work quote</div></div>`;return;}el.innerHTML=quotesCache.map(q=>`<div class="quote-card" onclick="openQuote('${esc(q.id)}')"><div><div class="quote-card-num">${esc(q.quoteNo)}</div><div class="quote-card-name">${esc(q.customerName)}</div><div class="quote-card-date">${formatDate(q.date)}</div></div><div><div class="quote-card-amount">₹${fmt(q.grandTotal||0)}</div><div class="quote-card-items">${(q.items||[]).length} item${(q.items||[]).length!==1?'s':''}</div></div></div>`).join('');}
+function renderList(){const el=document.getElementById('quotes-list'),cnt=document.getElementById('quotes-count');cnt.textContent=quotesCache.length+' quote'+(quotesCache.length!==1?'s':'');if(!quotesCache.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">🪵</div><div class="empty-title">No quotes yet</div><div>Create your first lathe work quote</div></div>`;return;}el.innerHTML=quotesCache.map(q=>`<div class="quote-card" onclick="openQuote('${esc(q.id)}')"><div><div class="quote-card-num">${esc(q.quoteNo)}${q.createdBy?` <span class="badge badge-gold" style="font-size:9px;">🤖 ${esc(q.createdBy)}</span>`:''}</div><div class="quote-card-name">${esc(q.customerName)}</div><div class="quote-card-date">${formatDate(q.date)}</div></div><div><div class="quote-card-amount">₹${fmt(q.grandTotal||0)}</div><div class="quote-card-items">${(q.items||[]).length} item${(q.items||[]).length!==1?'s':''}</div></div></div>`).join('');}
 
 // BUILDER
 let itemIdCounter=0;
@@ -1371,7 +1383,7 @@ async function openAdmin(){
   if(isVendor())return;
   showScreen('admin');showLoading(true);
   await loadRates();renderRatesForm();
-  await Promise.all([loadVendors(),loadVendorQuotes()]);
+  await Promise.all([loadVendors(),loadVendorQuotes(),loadBots()]);
   showLoading(false);
 }
 function renderRatesForm(){
@@ -1449,6 +1461,53 @@ async function toggleVendor(uid){
   const synced=await commitWrite(db.collection('lathepro_vendors').doc(uid).update({active:v.active}));
   savedToast(`${v.businessName} ${v.active?'activated':'deactivated'} ✓`,synced);
 }
+// ── AI assistant (bot) logins for the LathePro MCP server ──
+let botsCache=[];
+function genBotPassword(){const a=new Uint8Array(15);crypto.getRandomValues(a);document.getElementById('nb-password').value=btoa(String.fromCharCode(...a)).replace(/[+/=]/g,'').slice(0,20);}
+async function loadBots(){
+  try{const snap=await dbGet(db.collection('lathepro_bots'));botsCache=snap.docs.map(d=>({uid:d.id,...d.data()}));}
+  catch(e){console.warn(e);botsCache=[];}
+  renderBots();
+}
+function renderBots(){
+  const el=document.getElementById('bots-list');
+  el.innerHTML=botsCache.map(b=>`<div class="vendor-row ${b.active?'':'inactive'}"><div><div class="vr-name">${esc(b.name)}</div><div class="vr-meta">${esc(b.email)}${b.active?'':' · <b>deactivated</b>'}</div></div>
+    <div class="vr-actions"><button class="btn ${b.active?'btn-danger':'btn-outline'} btn-sm" onclick="toggleBot(decodeURIComponent('${encodeURIComponent(b.uid)}'))">${b.active?'Deactivate':'Activate'}</button></div></div>`).join('');
+}
+async function createBot(){
+  const name=document.getElementById('nb-name').value.trim().toLowerCase(),password=document.getElementById('nb-password').value;
+  if(!/^[a-z0-9._-]{3,30}$/.test(name)){toast('Bot name: 3–30 letters, numbers, . _ -');return;}
+  if(password.length<12){toast('Use at least 12 characters — press Generate');return;}
+  if(!navigator.onLine){toast('Creating a bot login needs internet');return;}
+  const email=name+'@'+BOT_EMAIL_DOMAIN;
+  showLoading(true);
+  const sec=firebase.apps.find(a=>a.name==='vendorCreator')||firebase.initializeApp(firebaseConfig,'vendorCreator');
+  try{
+    await db.collection('lathepro_bots').get(); // rules check first, so the login isn't wasted
+    await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+    const cred=await sec.auth().createUserWithEmailAndPassword(email,password);
+    const uid=cred.user.uid;await sec.auth().signOut();
+    const rec={name,email,active:true,createdAt:new Date().toISOString()};
+    await db.collection('lathepro_bots').doc(uid).set(rec);
+    botsCache.push({uid,...rec});renderBots();
+    const box=document.getElementById('bot-creds');box.style.display='block';
+    box.innerHTML=`<b>Copy these into Hermes now</b> (the password isn't shown again):<br>LATHEPRO_EMAIL=<code>${esc(email)}</code><br>LATHEPRO_PASSWORD=<code>${esc(password)}</code>`;
+    document.getElementById('nb-password').value='';
+    toast('Bot login created ✓');
+  }catch(e){
+    const m={'auth/email-already-in-use':'A bot with that name already exists.','permission-denied':'Firestore rules block this — publish the updated rules first.'};
+    toast(m[e.code]||('Could not create bot: '+(e.message||e.code)));console.error(e);
+  }
+  showLoading(false);
+}
+async function toggleBot(uid){
+  const b=botsCache.find(x=>x.uid===uid);if(!b)return;
+  if(b.active&&!confirm(`Deactivate ${b.name}? The AI assistant will lose access immediately.`))return;
+  b.active=!b.active;renderBots();
+  const synced=await commitWrite(db.collection('lathepro_bots').doc(uid).update({active:b.active}));
+  savedToast(`${b.name} ${b.active?'activated':'deactivated'} ✓`,synced);
+}
+
 async function loadVendorQuotes(){
   const el=document.getElementById('vendor-quotes-list');
   try{

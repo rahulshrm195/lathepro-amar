@@ -180,6 +180,20 @@ service cloud.firestore {
     function isActiveLatheVendor() {
       return isLatheVendor() && get(latheVendorPath()).data.active == true;
     }
+    // AI-agent logins (LathePro MCP server), created by the owner in B2B Admin
+    function latheBotPath() {
+      return /databases/$(database)/documents/lathepro_bots/$(request.auth.uid);
+    }
+    function isLatheBot() {
+      return request.auth != null && exists(latheBotPath());
+    }
+    function isActiveLatheBot() {
+      return isLatheBot() && get(latheBotPath()).data.active == true;
+    }
+    // Owner, or an active AI-agent login: may work with quotes and customers
+    function isLatheStaff() {
+      return isLatheOwner() || isActiveLatheBot();
+    }
     // A vendor quote must belong to the vendor and carry exactly their B2B discount
     function validVendorQuote() {
       let d = request.resource.data;
@@ -191,7 +205,7 @@ service cloud.firestore {
     }
 
     match /lathepro_quotes/{quoteId} {
-      allow read, write: if isLatheOwner();
+      allow read, write: if isLatheStaff();
     }
     match /lathepro_bills/{billId} {
       allow read, write: if isLatheOwner();
@@ -200,15 +214,20 @@ service cloud.firestore {
       allow read, write: if isLatheOwner();
     }
     match /lathepro_customers/{customerId} {
-      allow read, write: if isLatheOwner();
+      allow read, write: if isLatheStaff();
     }
     // Quote-number counter
     match /lathepro_meta/{docId} {
-      allow read, write: if isLatheOwner();
+      allow read, write: if isLatheStaff();
+    }
+    // AI-agent logins — managed by the owner; a bot can read its own record
+    match /lathepro_bots/{uid} {
+      allow read: if isLatheOwner() || (request.auth != null && request.auth.uid == uid);
+      allow write: if isLatheOwner();
     }
     // Rate card (wood ₹/CFT per wood type + lathe rate): active vendors can read it
     match /lathepro_settings/{docId} {
-      allow read: if isLatheOwner() || isActiveLatheVendor();
+      allow read: if isLatheOwner() || isActiveLatheVendor() || isActiveLatheBot();
       allow write: if isLatheOwner();
     }
     // B2B vendor profiles — created/edited only by the owner; a vendor can read their own
@@ -243,22 +262,22 @@ service cloud.firestore {
       allow read, write: if request.auth != null
                          && request.auth.token.email == 'rahulshrm195@gmail.com';
     }
-    // WoodPro collections — any signed-in user EXCEPT LathePro B2B vendors
+    // WoodPro collections — any signed-in user EXCEPT LathePro B2B vendors and AI-agent logins
     match /wood_quotes/{doc} {
-      allow read, write: if request.auth != null && !isLatheVendor();
+      allow read, write: if request.auth != null && !isLatheVendor() && !isLatheBot();
     }
     match /wood_costings/{doc} {
-      allow read, write: if request.auth != null && !isLatheVendor();
+      allow read, write: if request.auth != null && !isLatheVendor() && !isLatheBot();
     }
     match /wood_settings/{doc} {
-      allow read, write: if request.auth != null && !isLatheVendor();
+      allow read, write: if request.auth != null && !isLatheVendor() && !isLatheBot();
     }
-    // WorkPro collections — any signed-in user EXCEPT LathePro B2B vendors
+    // WorkPro collections — any signed-in user EXCEPT LathePro B2B vendors and AI-agent logins
     match /wp_projects/{doc} {
-      allow read, write: if request.auth != null && !isLatheVendor();
+      allow read, write: if request.auth != null && !isLatheVendor() && !isLatheBot();
     }
     match /wp_carpenters/{doc} {
-      allow read, write: if request.auth != null && !isLatheVendor();
+      allow read, write: if request.auth != null && !isLatheVendor() && !isLatheBot();
     }
     // QuotePro — Rahul only
     match /quotes/{quoteId}   { allow read, write: if request.auth != null && request.auth.token.email == 'rahulshrm195@gmail.com'; }
