@@ -231,6 +231,18 @@ server.registerTool('find_customers', {
   return ok(list.map((c) => ({ name: c.name, phone: c.phone || '', address: c.address || '' })), `${list.length} customer(s):`);
 }));
 
+// `node server.js --check`: sign in, read the rate card and exit (used by setup.sh)
+if (process.argv.includes('--check')) {
+  try {
+    const rates = await store.getRates();
+    console.log(`OK: signed in as ${process.env.LATHEPRO_EMAIL}; rate card has ${Object.keys(rates.wood).length} wood rates, lathe ${latheRate(rates)}.`);
+    process.exit(0);
+  } catch (e) {
+    console.log('FAILED: ' + (e.message || e));
+    process.exit(1);
+  }
+}
+
 const transport = new StdioServerTransport();
 await server.connect(transport);
 console.error(`LathePro MCP ${VERSION} ready (stdio)`);

@@ -30,50 +30,57 @@ Firestore → Rules → **Publish**. The bot login only works with these rules.
 (the password isn't shown again). The bot can read rates and work with your quotes and
 customers only, not vendors, bills or your other apps. **Deactivate** cuts it off instantly.
 
-**3. Install on the machine that runs Hermes** (Node.js 20 or newer):
+**3. On the Mac (or Linux server) that runs Hermes**, open **Terminal** and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rahulshrm195/lathepro-amar/main/mcp/setup.sh | bash
+```
+
+It checks Node.js (20+), downloads this server to `~/lathepro-amar`, asks for the bot
+password (hidden), checks the login works, then saves it in `~/.hermes/.env` and adds
+`lathepro` to `~/.hermes/config.yaml` (keeping a backup). If the login check fails it
+changes nothing.
+
+**4. Restart Hermes** (or type `/reload mcp` in a Hermes chat), then ask e.g.
+*"Quote 4 Khair table pillars 30×4×4 for Asha, B2B 15%, and send me the PDF"*.
+
+PDFs are saved in `~/lathepro-pdfs` (`LATHEPRO_PDF_DIR` changes it). PDFs with photos
+download them from Firebase Storage, so the Hermes machine needs internet for those.
+
+<details><summary>Manual setup (what the script does)</summary>
 
 ```bash
 git clone https://github.com/rahulshrm195/lathepro-amar.git ~/lathepro-amar
-```
-
-```bash
 cd ~/lathepro-amar/mcp && npm install --omit=dev
 ```
 
-**4. Put the login in `~/.hermes/.env`:**
+`~/.hermes/.env`:
 
 ```
 LATHEPRO_EMAIL=hermes@bots.lathepro.appcentrik.in
 LATHEPRO_PASSWORD=paste-the-generated-password
 ```
 
-**5. Add the server to `~/.hermes/config.yaml`** (use your real home path):
+`~/.hermes/config.yaml` (use the output of `which node` and your real home path):
 
 ```yaml
 mcp_servers:
   lathepro:
-    command: "node"
-    args: ["/home/YOU/lathepro-amar/mcp/server.js"]
+    command: "/opt/homebrew/bin/node"
+    args: ["/Users/YOU/lathepro-amar/mcp/server.js"]
     env:
       LATHEPRO_EMAIL: "${LATHEPRO_EMAIL}"
       LATHEPRO_PASSWORD: "${LATHEPRO_PASSWORD}"
       LATHEPRO_BOT_NAME: "hermes"
-      # optional: where PDFs are saved (default ~/lathepro-pdfs)
-      # LATHEPRO_PDF_DIR: "/home/YOU/lathepro-pdfs"
 ```
 
-**6. Load it:** run `hermes mcp test lathepro`, or `/reload mcp` inside a Hermes chat.
-Then ask e.g. *"Quote 4 Khair table pillars 30×4×4 for Asha, B2B 15%, and send me the PDF"*.
-
-PDFs with photos download them from Firebase Storage, so the Hermes machine needs internet for those.
+Check the login: `LATHEPRO_EMAIL=… LATHEPRO_PASSWORD=… node ~/lathepro-amar/mcp/server.js --check`
+</details>
 
 ## Updating
 
-```bash
-cd ~/lathepro-amar && git pull && cd mcp && npm install --omit=dev
-```
-
-Then `/reload mcp` in Hermes.
+Run the same `curl … | bash` command again (press Enter at the email prompt and paste the
+password), then `/reload mcp` in Hermes.
 
 ## Testing
 
